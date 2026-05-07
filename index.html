@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Performance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f4f8;--card:#ffffff;--border:#e2e8f0;--radius:16px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.04);
+  --shadow-hover:0 8px 30px rgba(0,0,0,.1);
+  --blue:#2563eb;--teal:#0891b2;--green:#059669;--amber:#d97706;--violet:#7c3aed;--rose:#e11d48;
+  --blue-bg:#eff6ff;--teal-bg:#ecfeff;--green-bg:#ecfdf5;--amber-bg:#fffbeb;--violet-bg:#f5f3ff;--rose-bg:#fff1f2;
+  --font:'Poppins',sans-serif;
+}
+body{background:var(--bg);font-family:var(--font);color:#1e293b;min-height:100vh}
+.container{max-width:1340px;margin:0 auto;padding:0 24px 60px}
+
+/* Header */
+.header{text-align:center;padding:48px 0 36px}
+.eyebrow{display:inline-block;background:var(--blue-bg);color:var(--blue);font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:6px 18px;border-radius:100px;margin-bottom:16px}
+.header h1{font-size:42px;font-weight:800;line-height:1.15;color:#0f172a}
+.header h1 span{color:var(--blue)}
+.header .subtitle{color:#64748b;font-size:16px;margin-top:8px;font-weight:400}
+.divider{width:60px;height:4px;background:linear-gradient(90deg,var(--blue),var(--teal));border-radius:4px;margin:20px auto 0}
+
+/* Upload Area */
+.upload-wrap{display:flex;justify-content:center;padding-top:40px}
+.upload-card{background:var(--card);border:2px dashed var(--border);border-radius:var(--radius);padding:60px 48px;text-align:center;max-width:520px;width:100%;cursor:pointer;transition:all .3s ease}
+.upload-card:hover,.upload-card.dragover{border-color:var(--blue);background:var(--blue-bg)}
+.upload-icon{font-size:48px;margin-bottom:16px;display:block}
+.upload-card h2{font-size:20px;font-weight:700;margin-bottom:8px}
+.upload-card p{color:#64748b;font-size:14px;margin-bottom:24px;line-height:1.6}
+.upload-btn{display:inline-block;background:var(--blue);color:#fff;font-family:var(--font);font-weight:600;font-size:14px;padding:12px 28px;border-radius:10px;border:none;cursor:pointer;transition:background .2s}
+.upload-btn:hover{background:#1d4ed8}
+#fileInput{display:none}
+
+/* Dashboard meta bar */
+.meta-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.record-pill{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:100px;padding:8px 20px;font-size:13px;font-weight:600;color:#475569}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.reset-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 20px;font-family:var(--font);font-weight:600;font-size:13px;color:#64748b;cursor:pointer;transition:all .2s}
+.reset-btn:hover{border-color:var(--rose);color:var(--rose)}
+
+/* KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:28px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);transition:all .3s;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px}
+.kpi-card:hover{box-shadow:var(--shadow-hover);transform:translateY(-3px)}
+.kpi-card.blue::before{background:var(--blue)}.kpi-card.blue .kpi-icon{background:var(--blue-bg);color:var(--blue)}
+.kpi-card.teal::before{background:var(--teal)}.kpi-card.teal .kpi-icon{background:var(--teal-bg);color:var(--teal)}
+.kpi-card.green::before{background:var(--green)}.kpi-card.green .kpi-icon{background:var(--green-bg);color:var(--green)}
+.kpi-card.amber::before{background:var(--amber)}.kpi-card.amber .kpi-icon{background:var(--amber-bg);color:var(--amber)}
+.kpi-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.kpi-label{font-size:12px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+.kpi-value{font-size:30px;font-weight:800;line-height:1.1}
+.kpi-card.blue .kpi-value{color:#0f172a}
+.kpi-card.teal .kpi-value{color:#0f172a}
+.kpi-card.green .kpi-value{color:#0f172a}
+.kpi-card.amber .kpi-value{color:#0f172a}
+
+/* Chart rows */
+.chart-row{display:grid;gap:20px;margin-bottom:28px}
+.row-2{grid-template-columns:1fr 1fr}
+.row-3{grid-template-columns:1fr 1fr 1fr}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;transition:all .3s}
+.chart-card:hover{box-shadow:var(--shadow-hover)}
+.chart-title{font-size:15px;font-weight:700;color:#0f172a;margin-bottom:4px}
+.chart-subtitle{font-size:12px;color:#94a3b8;font-weight:500;margin-bottom:16px}
+
+/* Animations */
+.fadeUp{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.fadeUp.visible{opacity:1;transform:translateY(0)}
+
+#dashboard{display:none}
+
+@media(max-width:1024px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.row-2,.row-3{grid-template-columns:1fr}}
+@media(max-width:600px){.kpi-grid{grid-template-columns:1fr}.header h1{font-size:28px}}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="eyebrow">Analytics Overview</div>
+    <h1>Sales <span>Performance</span></h1>
+    <p class="subtitle">Upload your sales data to unlock interactive insights</p>
+    <div class="divider"></div>
+  </div>
+
+  <div id="uploadSection" class="upload-wrap">
+    <div class="upload-card" id="dropZone">
+      <span class="upload-icon">📊</span>
+      <h2>Drop your data file here</h2>
+      <p>Upload a JSON array with Order ID, Order Date, Sales, Profit, Quantity, Segment, State, Product Name, and Ship Mode fields.</p>
+      <button class="upload-btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
+      <input type="file" id="fileInput" accept=".json">
+    </div>
+  </div>
+
+  <div id="dashboard">
+    <div class="meta-bar">
+      <div class="record-pill"><span class="live-dot"></span><span id="recordCount">0 records loaded</span></div>
+      <button class="reset-btn" onclick="resetDashboard()">↻ Reset</button>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card blue fadeUp"><div class="kpi-icon">💰</div><div><div class="kpi-label">Revenue</div><div class="kpi-value" id="kpiRevenue">—</div></div></div>
+      <div class="kpi-card teal fadeUp"><div class="kpi-icon">📈</div><div><div class="kpi-label">Profit</div><div class="kpi-value" id="kpiProfit">—</div></div></div>
+      <div class="kpi-card green fadeUp"><div class="kpi-icon">📦</div><div><div class="kpi-label">Units Sold</div><div class="kpi-value" id="kpiUnits">—</div></div></div>
+      <div class="kpi-card amber fadeUp"><div class="kpi-icon">🏷️</div><div><div class="kpi-label">Avg Order Value</div><div class="kpi-value" id="kpiAOV">—</div></div></div>
+    </div>
+
+    <div class="chart-row row-2">
+      <div class="chart-card fadeUp"><div class="chart-title">Revenue & Profit Trend</div><div class="chart-subtitle">Monthly performance over time</div><div id="chartTrend"></div></div>
+      <div class="chart-card fadeUp"><div class="chart-title">Segment Breakdown</div><div class="chart-subtitle">Revenue distribution by customer segment</div><div id="chartSegment"></div></div>
+    </div>
+
+    <div class="chart-row row-2">
+      <div class="chart-card fadeUp"><div class="chart-title">Sales by State</div><div class="chart-subtitle">Geographic distribution across the US</div><div id="chartMap"></div></div>
+      <div class="chart-card fadeUp"><div class="chart-title">Top 10 Products</div><div class="chart-subtitle">Best-selling products by revenue</div><div id="chartProducts"></div></div>
+    </div>
+
+    <div class="chart-row row-3">
+      <div class="chart-card fadeUp"><div class="chart-title">Ship Mode — Profit Share</div><div class="chart-subtitle">Profit distribution by shipping</div><div id="chartShip1"></div></div>
+      <div class="chart-card fadeUp"><div class="chart-title">Ship Mode — Volume Share</div><div class="chart-subtitle">Units shipped by mode</div><div id="chartShip2"></div></div>
+      <div class="chart-card fadeUp"><div class="chart-title">Ship Mode — Order Count</div><div class="chart-subtitle">Number of orders by mode</div><div id="chartShip3"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STATE_ABBR={"Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA","Colorado":"CO","Connecticut":"CT","Delaware":"DE","Florida":"FL","Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA","Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD","Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO","Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH","Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT","Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY"};
+const SHIP_COLORS={"Same Day":"#2563eb","First Class":"#0891b2","Second Class":"#059669","Standard Class":"#d97706"};
+const plotFont={family:'Poppins',color:'#475569'};
+const plotLayout={paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:plotFont,margin:{l:50,r:20,t:10,b:40},xaxis:{gridcolor:'#e2e8f0',zerolinecolor:'#e2e8f0'},yaxis:{gridcolor:'#e2e8f0',zerolinecolor:'#e2e8f0'}};
+
+// Drop zone
+const dz=document.getElementById('dropZone');
+const fi=document.getElementById('fileInput');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragover');if(e.dataTransfer.files.length)handleFile(e.dataTransfer.files[0])});
+fi.addEventListener('change',e=>{if(e.target.files.length)handleFile(e.target.files[0])});
+
+function parseMoney(v){if(typeof v==='number')return v;return parseFloat(String(v).replace(/[$,]/g,''))||0}
+
+function parseDate(s){
+  if(!s)return null;
+  // Try DD/MM/YYYY first
+  let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m){return new Date(+m[3],+m[2]-1,+m[1])}
+  // Try MM/DD/YYYY
+  m=s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  if(m){return new Date(+m[3],+m[1]-1,+m[2])}
+  return new Date(s);
+}
+
+function handleFile(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!Array.isArray(data))throw new Error('Not an array');
+      buildDashboard(data);
+    }catch(err){alert('Error parsing JSON: '+err.message)}
+  };
+  reader.readAsText(file);
+}
+
+function resetDashboard(){
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('uploadSection').style.display='flex';
+  fi.value='';
+}
+
+function fmt$(n){return'$'+n.toLocaleString('en-US',{maximumFractionDigits:0})}
+function fmtN(n){return n.toLocaleString('en-US')}
+
+function buildDashboard(raw){
+  document.getElementById('uploadSection').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+
+  const data=raw.map(r=>({
+    sales:parseMoney(r.Sales||r.sales||0),
+    profit:parseMoney(r.Profit||r.profit||0),
+    qty:+(r.Quantity||r.quantity||0),
+    segment:r.Segment||r.segment||'Unknown',
+    state:r.State||r.state||'',
+    product:r['Product Name']||r.product_name||'Unknown',
+    ship:r['Ship Mode']||r.ship_mode||'Unknown',
+    date:parseDate(r['Order Date']||r.order_date||'')
+  }));
+
+  const totalSales=data.reduce((s,d)=>s+d.sales,0);
+  const totalProfit=data.reduce((s,d)=>s+d.profit,0);
+  const totalQty=data.reduce((s,d)=>s+d.qty,0);
+  const aov=data.length?totalSales/data.length:0;
+
+  document.getElementById('recordCount').textContent=fmtN(data.length)+' records loaded';
+  document.getElementById('kpiRevenue').textContent=fmt$(totalSales);
+  document.getElementById('kpiProfit').textContent=fmt$(totalProfit);
+  document.getElementById('kpiUnits').textContent=fmtN(totalQty);
+  document.getElementById('kpiAOV').textContent=fmt$(Math.round(aov));
+
+  // Trend chart — monthly
+  const monthly={};
+  data.forEach(d=>{
+    if(!d.date||isNaN(d.date))return;
+    const key=d.date.getFullYear()+'-'+String(d.date.getMonth()+1).padStart(2,'0');
+    if(!monthly[key])monthly[key]={sales:0,profit:0};
+    monthly[key].sales+=d.sales;monthly[key].profit+=d.profit;
+  });
+  const mKeys=Object.keys(monthly).sort();
+  const mLabels=mKeys.map(k=>{const[y,m]=k.split('-');return new Date(+y,+m-1).toLocaleDateString('en-US',{month:'short',year:'2-digit'})});
+  Plotly.newPlot('chartTrend',[
+    {x:mLabels,y:mKeys.map(k=>monthly[k].sales),type:'scatter',mode:'lines',name:'Sales',line:{color:'#2563eb',width:3,shape:'spline'},fill:'tozeroy',fillcolor:'rgba(37,99,235,.08)'},
+    {x:mLabels,y:mKeys.map(k=>monthly[k].profit),type:'scatter',mode:'lines',name:'Profit',line:{color:'#059669',width:3,shape:'spline'},fill:'tozeroy',fillcolor:'rgba(5,150,105,.08)'}
+  ],{...plotLayout,height:320,legend:{x:0,y:1.15,orientation:'h',font:{family:'Poppins',size:12}}},{displayModeBar:false,responsive:true});
+
+  // Segment donut
+  const segMap={};
+  data.forEach(d=>{segMap[d.segment]=(segMap[d.segment]||0)+d.sales});
+  const segLabels=Object.keys(segMap);
+  const segVals=segLabels.map(l=>segMap[l]);
+  Plotly.newPlot('chartSegment',[{labels:segLabels,values:segVals,type:'pie',hole:.58,marker:{colors:['#2563eb','#0891b2','#059669','#d97706','#7c3aed','#e11d48']},textinfo:'percent+label',textfont:{family:'Poppins',size:12},hoverinfo:'label+value+percent'}],{...plotLayout,height:320,showlegend:false},{displayModeBar:false,responsive:true});
+
+  // US choropleth
+  const stateMap={};
+  data.forEach(d=>{const ab=STATE_ABBR[d.state];if(ab){stateMap[ab]=(stateMap[ab]||0)+d.sales}});
+  const stCodes=Object.keys(stateMap);const stVals=stCodes.map(c=>stateMap[c]);
+  Plotly.newPlot('chartMap',[{type:'choropleth',locationmode:'USA-states',locations:stCodes,z:stVals,colorscale:[[0,'#eff6ff'],[0.5,'#93c5fd'],[1,'#2563eb']],colorbar:{title:{text:'Sales',font:{family:'Poppins',size:12}},thickness:12,len:.6},marker:{line:{color:'#fff',width:1}}}],{...plotLayout,height:360,geo:{scope:'usa',bgcolor:'rgba(0,0,0,0)',lakecolor:'rgba(0,0,0,0)',landcolor:'#f0f4f8',showlakes:false}},{displayModeBar:false,responsive:true});
+
+  // Top 10 products
+  const prodMap={};
+  data.forEach(d=>{prodMap[d.product]=(prodMap[d.product]||0)+d.sales});
+  const prodSorted=Object.entries(prodMap).sort((a,b)=>b[1]-a[1]).slice(0,10).reverse();
+  const prodNames=prodSorted.map(p=>p[0].length>28?p[0].slice(0,26)+'…':p[0]);
+  const prodVals=prodSorted.map(p=>p[1]);
+  const barColors=prodVals.map((_,i)=>{const t=i/(prodVals.length-1||1);const r=Math.round(37+(8-37)*t),g=Math.round(99+(145-99)*t),b=Math.round(235+(178-235)*t);return`rgb(${r},${g},${b})`});
+  Plotly.newPlot('chartProducts',[{type:'bar',orientation:'h',y:prodNames,x:prodVals,marker:{color:barColors,cornerradius:4},hovertemplate:'%{y}: $%{x:,.0f}<extra></extra>'}],{...plotLayout,height:360,margin:{l:180,r:20,t:10,b:40},yaxis:{gridcolor:'#e2e8f0',automargin:true},xaxis:{gridcolor:'#e2e8f0',tickprefix:'$'}},{displayModeBar:false,responsive:true});
+
+  // Ship mode donuts
+  const shipProfit={},shipQty={},shipCount={};
+  data.forEach(d=>{
+    shipProfit[d.ship]=(shipProfit[d.ship]||0)+d.profit;
+    shipQty[d.ship]=(shipQty[d.ship]||0)+d.qty;
+    shipCount[d.ship]=(shipCount[d.ship]||0)+1;
+  });
+  const shipLabels=Object.keys(shipProfit).sort();
+  const shipCols=shipLabels.map(l=>SHIP_COLORS[l]||'#94a3b8');
+  const donutBase={type:'pie',hole:.58,textinfo:'percent+label',textfont:{family:'Poppins',size:11},hoverinfo:'label+value+percent',marker:{colors:shipCols},sort:false};
+
+  Plotly.newPlot('chartShip1',[{...donutBase,labels:shipLabels,values:shipLabels.map(l=>shipProfit[l])}],{...plotLayout,height:280,showlegend:false},{displayModeBar:false,responsive:true});
+  Plotly.newPlot('chartShip2',[{...donutBase,labels:shipLabels,values:shipLabels.map(l=>shipQty[l])}],{...plotLayout,height:280,showlegend:false},{displayModeBar:false,responsive:true});
+  Plotly.newPlot('chartShip3',[{...donutBase,labels:shipLabels,values:shipLabels.map(l=>shipCount[l])}],{...plotLayout,height:280,showlegend:false},{displayModeBar:false,responsive:true});
+
+  // Staggered fadeUp
+  const els=document.querySelectorAll('.fadeUp');
+  els.forEach((el,i)=>{setTimeout(()=>el.classList.add('visible'),i*90)});
+}
+
+// Auto-load embedded data if present in page context
+(function(){
+  const embedded=document.getElementById('embeddedData');
+  if(embedded){try{buildDashboard(JSON.parse(embedded.textContent))}catch(e){}}
+})();
+</script>
+</body>
+</html>
